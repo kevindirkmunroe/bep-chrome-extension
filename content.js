@@ -858,6 +858,37 @@ function cityspark_setInputValue(el, value) {
   }));
 }
 
+async function selectCitySparkCategory(dropdown, category) {
+  const input = dropdown.querySelector(".multiselect__input");
+
+  if (!input) return false;
+
+  // Open dropdown and enter search text
+  input.focus();
+  input.value = category;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+
+  // Allow Vue to update the filtered options
+  await new Promise(resolve => setTimeout(resolve, 200));
+
+  const options = Array.from(
+      dropdown.querySelectorAll(".multiselect__option")
+  );
+
+  const match = options.find(option =>
+      option.textContent.trim().toLowerCase() ===
+      category.trim().toLowerCase()
+  );
+
+  if (!match) {
+    console.warn("Category not found:", category);
+    return false;
+  }
+
+  match.click();
+  return true;
+}
+
 function cityspark_setInputByLabel(labelText, value) {
   const interval = setInterval(() => {
 
@@ -907,22 +938,46 @@ function autofillCitySpark(event){
   cityspark_setInputByLabel('Email Address', event.email);
   cityspark_setInputByLabel('Phone Number', event.phone);
   cityspark_setInputByLabel('Description', event.description);
-  cityspark_setInputByLabel('Pricing Notes', event.price);
+
+  const categoryDropdown = Array.from(
+      document.querySelectorAll(".multiselect")
+  ).find(el =>
+      Array.from(el.querySelectorAll(".level0"))
+          .some(option =>
+              option.textContent.trim() === "Performing Arts"
+          )
+  );
+  selectCitySparkCategory(categoryDropdown, event.category);
+  categoryDropdown.style.border = "5px solid #F89D86";
+  categoryDropdown.style.borderRadius = "5px";
 
   let selector = 'input[name="IsTicketed"][value="2"]';
   let radio = document.querySelector(selector);
-  console.log("Radio found:", radio);
-  console.log("Before click:", radio?.checked);
   radio?.click();
-  console.log("Immediately after click:", radio?.checked);
 
-  if(event.price){
+  const getPrices = (test) => {
+    const prices = test.split('-');
+    const low = prices[0].trim();
+    const high = prices.length > 1 ? prices[1].trim() : prices[0].trim();
+
+    return {low: low.startsWith('$') ? low.substring(1) : low,
+      high: high.startsWith('$') ? high.substring(1) : high}
+  }
+
+  if(event.price && event.price !== "" && event.price !== "$0" && event.price !== "$0.00" && event.price !== "0" && event.price !== "0.00"){
+    cityspark_setInputByLabel('Pricing Notes', event.price);
     selector = 'input[name="Free Or Paid"][value="1"]';
     radio = document.querySelector(selector);
-    console.log("2nd Radio found:", radio);
-    console.log("2nd Before click:", radio?.checked);
     radio?.click();
-    console.log("2nd Immediately after click:", radio?.checked);
+
+    // handle low price - high price designation
+    const prices = getPrices(event.price);
+    waitAndSet('input[name="lowPrice"]', prices.low);
+    waitAndSet('input[name="highPrice"]', prices.high);
+  }else{
+    selector = 'input[name="Free Or Paid"][value="2"]';
+    radio = document.querySelector(selector);
+    radio?.click();
   }
 
   waitAndSet('input[name="Ticket Url"]', event.website);

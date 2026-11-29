@@ -42,6 +42,7 @@ async function openSubmissionWindows(platformUrl, referenceUrl) {
         focused: false
     });
 
+    // TODO: fix for production
     let currUrl = new URL("http://localhost:4150");
 
     await chrome.windows.create({
