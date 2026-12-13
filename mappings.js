@@ -115,11 +115,23 @@ const sfstationMap = {
     website: "#contact_url"
 }
 
+const sfweeklyMap = {
+    title: 'input[placeholder="e.g. My interesting event..."]',
+    category: 'input[placeholder="Start typing to search..."]',
+    address: 'input[placeholder="Type an address"]',
+    start_datetime: 'input[name="start_date"]',
+    description: 'textarea[id="description"]',
+    email: '#organiser_email',
+    phone: '#organiser_phone',
+    website: '#links[0].url'
+}
+
 const SELECTOR_MAPPINGS = {
     sfstation: sfstationMap,
     indybay: indyBayMap,
     visitoakland: visitOaklandMap,
     funcheapsf: funcheapMap,
     dothebay: doTheBayMap,
+    sfweekly: sfweeklyMap,
     funcheapsfCategories: funCheapsfCategoryMap
 }

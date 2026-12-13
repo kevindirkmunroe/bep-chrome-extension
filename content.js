@@ -1,5 +1,20 @@
-// console.log("[LocalBuzz EXT] loaded from current build VERSION 2026-05-30-001");
-console.log("[AIRHORN] Content script loaded:", window.location.href);
+console.log("[content.js] Content script loaded:", window.location.href);
+chrome.runtime.sendMessage({
+  type: "FORM_LOADED",
+  url: window.location.href
+});
+
+// Check immediately when the page loads if we just came from a submit.
+// If from submit, grab the URL and broadcast it.
+if (sessionStorage.getItem("ext_awaiting_redirect") === "true") {
+  sessionStorage.removeItem("ext_awaiting_redirect"); // Clear the flag
+
+  const finalUrl = window.location.href;
+  console.log("[content.js] 2nd loading; Form redirected to:", finalUrl);
+
+  // Send the recorded URL to your background script or backend
+  chrome.runtime.sendMessage({ type: "RECORD_URL", url: finalUrl });
+}
 
 function formatDateForFuncheap(datetime) {
   const d = new Date(datetime);
@@ -23,7 +38,11 @@ function detectPlatform(){
   }else if(window.location.hostname.includes("dothebay")){
     return "dothebay";
   }else if(window.location.hostname.includes("patch")){
-    return "patch";
+    return "patch";  }
+  else if(window.location.hostname.includes("sfweekly")
+      || window.location.hostname.includes("sfexaminer")
+      || window.location.hostname.includes("evvnt")){
+    return "sfweekly";
   }else if(window.location.hostname.includes("cityspark")){
     if(window.location.pathname.includes("EastBayTimes")){
       return "eastbaytimes";
@@ -536,9 +555,9 @@ function waitAndSetTinyMCE(selector, value) {
 // FunCheap is using Gravity Forms (WordPress)
 // → forms load after page load
 // Use waitAndSet to wait for element to load
-function waitAndSet(selector, value) {
+function waitAndSet(selector, value, root = document) {
   const interval = setInterval(() => {
-    const el = document.querySelector(selector);
+    const el = root.querySelector(selector);
 
     if (el) {
       clearInterval(interval);
@@ -663,13 +682,13 @@ function setupSender() {
 // Helper that pulls key/values from a map and sets fields
 // key=form element id, value=form content
 //
-function autofillFromMap(event, map) {
+function autofillFromMap(event, map, root = document) {
   Object.entries(map).forEach(([key, selector]) => {
     const value = event[key];
 
     if (!value) return;
 
-    waitAndSet(selector, value);
+    waitAndSet(selector, value, root);
   });
 }
 
@@ -779,6 +798,32 @@ function autofillSFStation(event) {
   const sfsCategory = CATEGORY_MAPPINGS.sfstation[event.category.trim()];
   // console.log(`sfstation: category: ${event.category} mapping ${sfsCategory}`);
   selectSfStationCategory(sfsCategory);
+}
+
+function clickButtonByText(text, root = document) {
+  console.info(`[Airhorn] Searching for Button: ${text}`);
+
+  const button = [...root.querySelectorAll("button")]
+      .find(el => el.textContent.trim() === text);
+
+  if (!button || button.disabled) {
+    console.warn(`[Airhorn] Button unavailable: ${text}`);
+    return false;
+  }
+
+  console.info(`[Airhorn] Clicking Button: ${text}`);
+
+  button.click();
+  return true;
+}
+
+function autofillSFWeekly(event) {
+  console.log("[Airhorn] Autofilling SF Weekly", event);
+  const root = document
+      .querySelector('[id^="evvnt-calendar-"]')
+      ?.shadowRoot;
+  clickButtonByText("Create an Event", root);
+  autofillFromMap(event, SELECTOR_MAPPINGS.sfweekly, root);
 }
 
 function autofillDoTheBay(event) {
@@ -1151,6 +1196,10 @@ function runAutofill() {
         autofillPatch(event);
         break;
 
+      case "sfweekly":
+        autofillSFWeekly(event);
+        break;
+
       default:
         console.warn(`Unsupported platform: ${platform}`);
         break;
@@ -1158,7 +1207,7 @@ function runAutofill() {
   });
 }
 
-// Decide whether this content script is running on the LocalBuzz app
+// Decide whether this content script is running on the Airhorn app
 // or on a supported partner submission site.
 const hostname = window.location.hostname;
 if (hostname.includes("localhost") || hostname === "bep-ui.onrender.com" || hostname === "app.airhorn.com"){
@@ -1167,12 +1216,16 @@ if (hostname.includes("localhost") || hostname === "bep-ui.onrender.com" || host
   runAutofill();
 }
 
+
 //
 // Listen for 'submit' button on Platform's form so we can mark
 // Event.platform as submitted.
 //
 document.addEventListener("submit", (event) => {
   console.log("Form submitted:", event.target);
+
+  // Set flag to mark that submit occurred, so next on-page-load can catch the submit->nextPage
+  sessionStorage.setItem("ext_awaiting_redirect", "true");
 
   chrome.runtime.sendMessage({
     type: "FORM_SUBMITTED",
