@@ -122,8 +122,7 @@ const sfweeklyMap = {
     start_datetime: 'input[name="start_date"]',
     description: 'textarea[id="description"]',
     email: '#organiser_email',
-    phone: '#organiser_phone',
-    website: '#links[0].url'
+    phone: '#organiser_phone'
 }
 
 const SELECTOR_MAPPINGS = {
