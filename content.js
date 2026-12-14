@@ -823,6 +823,26 @@ function autofillSFWeekly(event) {
       .querySelector('[id^="evvnt-calendar-"]')
       ?.shadowRoot;
   clickButtonByText("Create an Event", root);
+  const { year, month, day } =
+      splitLocalDateTime(event.start_datetime);
+  const date = new Date(event.start_datetime);
+  const shortMonth = date.toLocaleString('en-US', { month: 'short' });
+  const time = date.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  });
+
+  const twoHoursLater = new Date(date.getTime() + (2 * 60 * 60 * 1000));
+  const timeEnd = twoHoursLater.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  });
+
+  event.start_datetime=`${day} ${shortMonth} ${year}`
+  event.start_time=time;
+  event.end_time=timeEnd;
   autofillFromMap(event, SELECTOR_MAPPINGS.sfweekly, root);
 }
 
