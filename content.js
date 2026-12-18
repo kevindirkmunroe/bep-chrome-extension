@@ -38,11 +38,14 @@ function detectPlatform(){
   }else if(window.location.hostname.includes("dothebay")){
     return "dothebay";
   }else if(window.location.hostname.includes("patch")){
-    return "patch";  }
-  else if(window.location.hostname.includes("sfweekly")
+    return "patch";
+  }else if(window.location.hostname.includes("sfweekly")
       || window.location.hostname.includes("sfexaminer")
       || window.location.hostname.includes("evvnt")){
     return "sfweekly";
+  }else if(window.location.hostname.includes("diablomag")
+      || window.location.hostname.includes("evvnt")){
+    return "diablomagazine";
   }else if(window.location.hostname.includes("cityspark")){
     if(window.location.pathname.includes("EastBayTimes")){
       return "eastbaytimes";
@@ -1217,6 +1220,7 @@ function runAutofill() {
         break;
 
       case "sfweekly":
+      case "diablomagazine":
         autofillSFWeekly(event);
         break;
 
